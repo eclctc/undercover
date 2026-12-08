@@ -6,7 +6,9 @@ async function decide(
   decision: string,
   payout: number,
 ) {
-  await request.post(`/api/claims/${claimId}/start`);
+  const run = await request.post("/api/runs", { data: { cap: 1 } });
+  const { run_id } = (await run.json()) as { run_id: number };
+  await request.post(`/api/claims/${claimId}/start`, { data: { run_id } });
   const response = await request.post(`/api/claims/${claimId}/decision`, {
     data: {
       decision,
@@ -41,6 +43,7 @@ test("the instructions page shows the agent's instructions", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Instructions" }).click();
+  await expect(page.getByText("# UnderCover queue instructions")).toBeVisible();
   await expect(page.getByText("# UnderCover Agent instructions")).toBeVisible();
 });
 

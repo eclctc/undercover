@@ -27,7 +27,10 @@ const decidedClaim = {
 };
 
 it("shows the queue with states, counts and money", async () => {
-  mockBackend({ "/api/claims": [waitingClaim, decidedClaim] });
+  mockBackend({
+    "/api/claims": [waitingClaim, decidedClaim],
+    "/api/runs/latest": null,
+  });
   renderAt("/");
   const row = (await screen.findByText("CLM-1002")).closest("tr");
   if (!row) throw new Error("no row");
@@ -44,7 +47,10 @@ it("shows the queue with states, counts and money", async () => {
 
 it("polls the queue for changes", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  const fetchMock = mockBackend({ "/api/claims": [waitingClaim] });
+  const fetchMock = mockBackend({
+    "/api/claims": [waitingClaim],
+    "/api/runs/latest": null,
+  });
   renderAt("/");
   await screen.findByText("CLM-1001");
   const before = fetchMock.mock.calls.length;
@@ -54,11 +60,21 @@ it("polls the queue for changes", async () => {
 
 it("shows the agent's instructions read only", async () => {
   mockBackend({
-    "/api/instructions": { text: "# UnderCover Agent instructions" },
+    "/api/instructions": {
+      queue: "# UnderCover queue instructions",
+      claim: "# UnderCover Agent instructions",
+    },
   });
   renderAt("/instructions");
   expect(
-    await screen.findByText("# UnderCover Agent instructions"),
+    await screen.findByText("# UnderCover queue instructions"),
+  ).toBeDefined();
+  expect(screen.getByText("# UnderCover Agent instructions")).toBeDefined();
+  expect(
+    screen.getByRole("heading", { name: "Running the queue" }),
+  ).toBeDefined();
+  expect(
+    screen.getByRole("heading", { name: "Working a claim" }),
   ).toBeDefined();
   expect(screen.queryByRole("textbox")).toBeNull();
 });

@@ -1,7 +1,7 @@
 """Load UnderCover's records from data/ into the database.
 
-Only the files named here are read. The handlers' decisions in data/evals/,
-the security claim and the claims manual are never loaded.
+Only the files named here are read. The handlers' decisions in data/evals/
+and the security claim are never loaded.
 """
 
 import json
@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from backend.db import connect
+from backend.db import SCHEMA, TABLES, connect
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SEED_FILES = [
@@ -20,6 +20,7 @@ SEED_FILES = [
     "handlers.json",
     "company.json",
     "policy_wording.md",
+    "claims_manual.md",
 ]
 
 
@@ -42,7 +43,7 @@ def save_record(
 def seed(connection: sqlite3.Connection) -> None:
     """Replace everything in the database with the records in data/."""
     connection.executescript(
-        "DELETE FROM claims; DELETE FROM steps; DELETE FROM records;"
+        "".join(f"DROP TABLE IF EXISTS {table};" for table in TABLES) + SCHEMA
     )
     for position, claim in enumerate(read_data("claims.json")):
         connection.execute(
@@ -58,6 +59,7 @@ def seed(connection: sqlite3.Connection) -> None:
     save_record(connection, "plans", "plans", read_data("plans.json"))
     save_record(connection, "company", "company", read_data("company.json"))
     save_record(connection, "text", "policy_wording", read_data("policy_wording.md"))
+    save_record(connection, "text", "claims_manual", read_data("claims_manual.md"))
     connection.commit()
 
 
